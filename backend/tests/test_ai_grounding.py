@@ -1,3 +1,4 @@
+import json
 import unittest
 
 from app.services.ai_grounding import (
@@ -53,23 +54,28 @@ class ChatGroundingTests(unittest.TestCase):
 
 class ResearchGroundingTests(unittest.TestCase):
     def test_conflict_requires_at_least_two_sources(self):
-        raw = """
-        {
-          "conclusion": "项目存在交付风险",
-          "conclusion_citation_ids": ["S1"],
-          "findings": [
-            {"statement": "材料尚未送达", "citation_ids": ["S1"]}
-          ],
-          "conflicts": [
-            {"description": "同一来源中的进度存在压力", "citation_ids": ["S1"]}
-          ],
-          "inferences": [],
-          "missing_information": [],
-          "recommended_actions": []
+        payload = {
+            "conclusion": "Delivery risk",
+            "conclusion_citation_ids": ["S1"],
+            "findings": [{"statement": "Materials have not arrived", "citation_ids": ["S1"]}],
+            "conflicts": [{"description": "Two delivery dates", "citation_ids": []}],
         }
-        """
-        with self.assertRaisesRegex(GroundingError, "invalid_report:schema"):
-            parse_and_validate_research_report(raw, {"S1"})
+        for ids in (["S1"], ["S1", "S1"], ["S1", "S1", "S1"]):
+            with self.subTest(ids=ids):
+                payload["conflicts"][0]["citation_ids"] = ids
+                with self.assertRaisesRegex(GroundingError, "invalid_report:schema"):
+                    parse_and_validate_research_report(json.dumps(payload), {"S1", "S2"})
+
+        for ids in (["S1", "S2"], ["S1", "S1", "S2"]):
+            with self.subTest(ids=ids):
+                payload["conflicts"][0]["citation_ids"] = ids
+                report = parse_and_validate_research_report(json.dumps(payload), {"S1", "S2"})
+                self.assertEqual(report.conflicts[0].citation_ids, ids)
+                self.assertEqual(report.findings[0].citation_ids, ["S1"])
+
+        payload["conflicts"][0]["citation_ids"] = ["S1", "S9"]
+        with self.assertRaisesRegex(GroundingError, "unknown_citation:S9"):
+            parse_and_validate_research_report(json.dumps(payload), {"S1", "S2"})
 
     def test_every_structured_claim_must_reference_allowed_evidence(self):
         raw = """
