@@ -2,6 +2,7 @@ import unittest
 
 from app.services.ai_grounding import (
     GroundingError,
+    extract_citation_ids,
     parse_and_validate_research_report,
     render_research_report,
     research_report_citation_ids,
@@ -10,6 +11,17 @@ from app.services.ai_grounding import (
 
 
 class ChatGroundingTests(unittest.TestCase):
+    def test_repeated_citations_keep_first_seen_order(self):
+        self.assertEqual(extract_citation_ids("先看 [S2]，再看 [S1]。补充 [S2]。"), ["S2", "S1"])
+
+    def test_repeated_unknown_citation_is_rejected(self):
+        with self.assertRaisesRegex(GroundingError, "unknown_citation"):
+            validate_chat_grounding(
+                "参考 [S9]，再次引用 [S9]。",
+                allowed_ids={"S1", "S2"},
+                evidence_available=True,
+            )
+
     def test_unknown_citation_is_rejected(self):
         with self.assertRaisesRegex(GroundingError, "unknown_citation"):
             validate_chat_grounding(
