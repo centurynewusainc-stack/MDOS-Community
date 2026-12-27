@@ -1,0 +1,53 @@
+# Developer secrets and environment overrides
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.jwk
+*.kdbx
+*.local
+*.log
+.DS_Store
+.idea/
+.vscode/
+
+# Data, dumps and local volumes
+/storage/
+/backend/storage/
+uploads/
+backups/
+snapshots/
+volumes/
+*.sql
+*.sqlite*
+*.db
+*.dump
+*.bak
+*.tar
+*.tar.gz
+*.zip
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Web
+node_modules/
+.output/
+.tanstack/
+.wrangler/
+.vite/
+.nitro/
+dist/
+coverage/
+*.tsbuildinfo
