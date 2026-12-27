@@ -6,7 +6,7 @@ import json
 import re
 from typing import Iterable
 
-from pydantic import BaseModel, Field, ValidationError
+from pydantic import BaseModel, Field, ValidationError, field_validator
 
 
 _CITATION_PATTERN = re.compile(r"\[(S\d+)\]")
@@ -32,6 +32,13 @@ class ResearchFinding(BaseModel):
 class ResearchConflict(BaseModel):
     description: str = Field(min_length=1)
     citation_ids: list[str] = Field(min_length=2)
+
+    @field_validator("citation_ids")
+    @classmethod
+    def require_distinct_sources(cls, citation_ids: list[str]) -> list[str]:
+        if len(set(citation_ids)) < 2:
+            raise ValueError("A conflict requires at least two distinct citation IDs")
+        return citation_ids
 
 
 class ResearchInference(BaseModel):
